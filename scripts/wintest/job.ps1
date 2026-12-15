@@ -1,0 +1,104 @@
+# scripts/wintest/job.ps1: what PFJob runs in pf's desktop session. run.sh puts a two-line
+# C:\pf\job.ps1 on the box that sets $PfSteps and dot-sources this file.
+# An error in any step line is recorded as a failed check of the current case, and the job goes
+# on with the next line, so one broken step does not cost the rest of the run.
+trap {
+  $where = "$(Split-Path -Leaf $_.InvocationInfo.ScriptName):$($_.InvocationInfo.ScriptLineNumber)"
+  if (Get-Command Check -ErrorAction SilentlyContinue) { Check 'no error' $false "$($_.Exception.Message) at $where" }
+  else { "harness`tjob`tFAIL`t$($_.Exception.Message) at $where" | Add-Content C:\pf\run\results.tsv -Encoding UTF8 }
+  continue
+}
+. C:\pf\kit\lib.ps1
+# Shift, Ctrl and Alt are up when a job starts: steps that stopped between a key going down and
+# coming up leave it down for the session (2026-11-28: a held Shift made the next job's Delete a
+# permanent delete and its Ctrl+Z no undo).
+foreach ($vk in 0x10, 0x11, 0x12) { [G]::KeyUp($vk) }
+# And a window that shows has the foreground. After a job in which Windows showed a notification,
+# Vitrine's quit left the foreground with the notifications' window (Windows.UI.Core.CoreWindow
+# 'New notification', visible to IsWindowVisible and cloaked): every job after stress-fileops
+# started that way, a press on a fence then did not give it the keyboard, and 17 checks of
+# stress-dndin and the setup of stress-fileops-L failed (2026-11-28). A click on the bare desktop
+# gives the foreground to the desktop.
+# The notice itself can still be on screen then, and that window shows: Windows counts a notice's
+# seconds only while the PC is used, so one of polish-undo-D stayed 95 s on ec2-31, and the next
+# job, runas-menu, pressed Ctrl+Shift+Enter on a fence that never got the keyboard (2026-11-28).
+# So the notifications' window in front counts too, whether it shows or not, and Vitrine's
+# notice is taken off the screen first.
+$front = [L]::GetForegroundWindow()
+$frontShows = [W]::Shows($front)
+$frontNotice = [L]::Cls($front) -eq 'Windows.UI.Core.CoreWindow'
+if ($front -ne [IntPtr]::Zero -and ($frontNotice -or -not $frontShows)) {
+  Log "foreground: $([L]::Cls($front)) '$([L]::Text($front))' had it (on screen: $frontShows): the bare desktop is clicked"
+  if ($frontNotice -and $frontShows) { ClearPfNotices; Start-Sleep -Milliseconds 500 }
+  DeskClick | Out-Null
+}
+# An EC2 box's desktop starts every job with only the two shortcuts the box came with. What an
+# earlier job left (a job that was stopped, files moved there with an older creation time, which
+# the cleanup at the end of this file does not see) shows up in this job's fences (2026-11-12:
+# forty left files made the desktop fence 822 px tall, and it pushed the fence under test).
+# A Hyper-V guest's desktop is left as it is: only the EC2 boxes have these shortcuts.
+# The box is known by its maker: the two shortcuts can be gone (ec2-2 had lost them, nothing was
+# cleaned there from then on, and on 2026-11-13 three files of the evening before made two lines
+# of the release suite fail).
+$onEc2 = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).Manufacturer -eq 'Amazon EC2'
+if ($onEc2 -or (Test-Path -LiteralPath (Join-Path $PfDesk 'EC2 Feedback.url'))) {
+  Get-ChildItem -LiteralPath $PfDesk -Force -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne 'desktop.ini' -and $_.Name -notlike 'EC2 *.url' } |
+    ForEach-Object {
+      Log "desktop: removing what an earlier job left: $($_.Name)"
+      Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  # The same for Windows' two colour modes, the one for apps and the one for Windows itself
+  # (the taskbar), which Vitrine follows by default. A value that is 0 or gone reads as dark
+  # there: Windows itself answers "dark" for a missing SystemUsesLightTheme, and Vitrine's
+  # fences, cards and search box turn dark with it (2026-11-13: a steps file emptied the key on
+  # two boxes, and every later job there had a dark search box). Steps that want dark set it
+  # themselves.
+  $themeKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+  if (-not (Test-Path -LiteralPath $themeKey)) { New-Item -Path $themeKey -Force | Out-Null }
+  foreach ($mode in 'AppsUseLightTheme', 'SystemUsesLightTheme') {
+    $was = (Get-ItemProperty -Path $themeKey -ErrorAction SilentlyContinue).$mode
+    if ($was -ne 1) {
+      Log "colour mode: $mode was '$was' (what an earlier job left): set to 1, light"
+      Set-ItemProperty -Path $themeKey -Name $mode -Value 1 -Type DWord
+    }
+  }
+  # And for the places of Windows' own desktop icons: steps that place them (free-placement,
+  # stress-dndin) can leave one in the middle of the desktop. It is hidden while Vitrine runs,
+  # but a press where it stands does not bring the desktop to the front (Explorer takes it for a
+  # press on the icon), so a rectangle FreeRect puts there is never drawn (2026-11-28: the Recycle
+  # Bin stood at 364,520 on ec2-36 and polish-paste B8 made no fence). Windows packs them into
+  # their columns again when 自动排列图标 is switched on for a moment.
+  try {
+    . C:\pf\kit\deskicons.ps1
+    $cx = [int](([DeskIcons]::Spacing() -split ',')[0])
+    $far = @([DeskIcons]::List() | Where-Object { [int](($_ -split '\|')[1]) -ge $cx })
+    if ($far.Count -and -not ([DeskIcons]::Flags() -band 1)) {
+      Log "desktop: Windows' icons an earlier job left out of the first column are packed again: $(($far | ForEach-Object { ($_ -split '\|')[3] }) -join ', ')"
+      [DeskIcons]::SetFlags(1, 1) | Out-Null; Start-Sleep -Milliseconds 700
+      [DeskIcons]::SetFlags(1, 0) | Out-Null; Start-Sleep -Milliseconds 300
+    }
+  } catch { Log "desktop: Windows' icon places unreadable: $_" }
+}
+. $PfSteps
+Case 'end'
+if (PfAlive) { PfQuit }
+# What the steps put on the desktop goes again: left there, it shows up in the next job's fences
+# (2026-11-12: a file copied by an earlier job read as "Ctrl+drag makes a copy").
+Get-ChildItem -LiteralPath $PfDesk -Force -ErrorAction SilentlyContinue |
+  Where-Object { $_.CreationTime -ge $PfJobStart } |
+  ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+# Defender's machine-learning detections sometimes take an unsigned test build (or a kit script)
+# away mid-run; then most checks fail for that one reason. Say so in one row.
+try {
+  $det = @(Get-MpThreatDetection -ErrorAction Stop | Where-Object { $_.InitialDetectionTime -ge $PfJobStart -and ($_.Resources -join ' ') -match 'C:\\pf\\' })
+  $names = @($det | ForEach-Object { (Get-MpThreat -ThreatID $_.ThreatID -ErrorAction SilentlyContinue).ThreatName } | Sort-Object -Unique) -join ', '
+  $what = (($det | ForEach-Object { "$($_.InitialDetectionTime.ToString('HH:mm:ss')) $($_.Resources -join '; ')" }) -join ' || ')
+  Check 'Windows Defender left the test files alone' ($det.Count -eq 0) "$what $(if ($names) { "($names)" })"
+} catch { Log "Defender detections unreadable: $_" }
+if (@(PfLogFiles).Count -eq 0) { Log 'no app log in this job: the app log check is skipped' }
+elseif (-not $PfAllowLogErrors) {
+  $errs = @(PfLogErrors)
+  Check 'app log has no ERROR or panic line' ($errs.Count -eq 0) ("$(@(PfLogFiles).Count) logs; " + (($errs | Select-Object -First 3) -join ' | '))
+}
+Set-Content C:\pf\run\done.txt 'done'

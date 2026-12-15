@@ -1,0 +1,581 @@
+# The desktop suite: every steps file in tests/, one job per line, for suite.sh.
+#   name     a short name for the table
+#   min      about how long the job runs (minutes); suite.sh starts the longest first
+#   where    ec2 (any EC2 box), vm (a Hyper-V guest, --vm), resize (an EC2 box whose RDP size or
+#            scale changes mid-run, tests/free-placement.sh), uac (an EC2 box whose UAC prompts
+#            "uac.sh answer" ends from the dev box while the steps run), unit (unit.sh), manual (skipped,
+#            the reason is in the steps file's header), signed (skipped unless --signed: the
+#            setup edition turns autostart on, which Defender flags on unsigned builds)
+#   build    release or debug (the settings page over CDP needs debug)
+#   file     the steps file in tests/
+#   options  run.sh options; @installers is the folder from installers.sh (--installers),
+#            @shellext the folder with the test shell extension and the old-dialog test
+#            program that build.sh makes
+#
+# name             min where  build   file                           options
+matrix             5   ec2    release 186-matrix.ps1
+search             2   ec2    release 186-search.ps1
+dialog-jump        2   ec2    release 186-dialog.ps1
+edge-cases         1   ec2    release 186-edge.ps1
+tool-fences        2   ec2    release 186-tools.ps1
+install-upgrade    3   signed release 186-install.ps1                --extra @installers
+shortcut-menu      2   ec2    release 190-shortcut-menu.ps1
+# 以管理员身份运行 (PR #265). The elevated runs need pf as an administrator whom UAC does not ask,
+# the refused prompt a key pressed from the dev box: uac.sh, see the steps file's header.
+runas-menu         1   ec2    release 265-run-as-admin.ps1           --var Part=M
+runas-elevated     2   manual release 265-run-as-admin.ps1           --extra @shellext --var Part=E
+runas-refused      1   manual release 265-run-as-admin.ps1           --var Part=C
+tools-030          2   ec2    debug   030-tools.ps1
+everything-15      2   manual release 030-everything15.ps1
+tabs               4   ec2    release holdout-tabs.ps1
+tabs-compact       2   ec2    release tabs-column-compact.ps1
+# Feedback #221: a rolled strip that scrolls takes the item count's room; tabs that fit keep it.
+fb221-rolled-tabs  1   ec2    release fb221-rolled-tabs.ps1
+users-day          4   signed release holdout-day.ps1                --extra @installers
+rules              2   ec2    debug   holdout-rules.ps1
+fixes-024-A        3   ec2    release holdout2-fixes.ps1             --var Part=A
+fixes-024-B        3   ec2    release holdout2-fixes.ps1             --var Part=B
+fixes-024-C        2   ec2    release holdout2-fixes.ps1             --var Part=C
+config-undo        4   ec2    release config-and-undo.ps1
+watchdog           5   ec2    release watchdog-restart.ps1
+desktop-input-A    2   ec2    release desktop-clicks-and-focus.ps1   --var Part=A
+desktop-input-B    3   ec2    release desktop-clicks-and-focus.ps1   --var Part=B
+desktop-input-C    3   ec2    release desktop-clicks-and-focus.ps1   --var Part=C
+showdesk-nofocus   1   ec2    release show-desktop-window-without-focus.ps1
+# Feedback #254: another program minimizes the fences; each one restores itself.
+fence-minimized    1   ec2    release fb254-fence-minimized.ps1
+# Feedback #266: the fences that float while the desktop is shown stay under the taskbar (one that
+# hides itself) and under other programs' always-on-top windows.
+showdesk-taskbar   2   ec2    release fb266-floating-under-taskbar.ps1
+# Feedback #300: Settings opened after a click on the taskbar while Windows shows the desktop; the
+# fences do not stand over the windows that come back.
+showdesk-settings  2   ec2    release fb300-settings-after-show-desktop.ps1
+showdesk-dblclick  1   vm     release owner-showdesktop-dblclick.ps1
+showdesk-win10     4   vm     release issues-vm-win10-ontop.ps1
+menu-sendto        2   vm     release issues-vm-sendto.ps1
+explorer-freeze    2   ec2    release explorer-busy.ps1              --var Part=freeze
+explorer-burst     3   ec2    release explorer-busy.ps1              --var Part=burst
+explorer-start     3   ec2    release explorer-busy.ps1              --var Part=start
+explorer-wallpaper 1   ec2    release explorer-busy.ps1              --var Part=wallpaper
+explorer-drop      2   ec2    release explorer-busy.ps1              --var Part=drop
+explorer-quit      2   ec2    release explorer-busy.ps1              --var Part=quit
+free-placement     2   ec2    release free-placement.ps1             --var Part=A
+free-place-size    3   resize release free-placement.ps1             --part B
+free-place-scale   3   resize release free-placement.ps1             --part C
+first-run-layout   1   ec2    release first-run-layout.ps1
+fence-menus        2   ec2    release fence-menu-and-tips.ps1        --var Part=M
+tips               2   ec2    release fence-menu-and-tips.ps1        --var Part=T
+tips-chinese       2   ec2    release fence-menu-and-tips.ps1        --var Part=TZ
+tips-off           2   ec2    release fence-menu-and-tips.ps1        --var Part=S
+tips-switch        2   ec2    debug   fence-menu-and-tips.ps1        --var Part=P
+menus-foreground   5   ec2    release menus-foreground.ps1
+frame-pacing       2   ec2    release frame-pacing.ps1
+render-memory      5   ec2    release software-render-memory.ps1
+rolled-AB          4   ec2    release rolled-fences.ps1              --var Part=AB
+rolled-CD          3   ec2    release rolled-fences.ps1              --var Part=CD
+# Stress round 2026-11-27 (拖动栅栏换位置, 点击收起或展开栅栏): one part per finding, see the file's header.
+stress-fence       7   ec2    release stress-fence.ps1
+# Native resize hit tests stay off during expansion and return when the fence lands.
+roll-resize-hit    1   ec2    release roll-resize-hit.ps1
+# The real mouse: a hover peek after its top edge was dragged (#262), a press while it opens.
+roll-peek-resize   2   ec2    release roll-peek-resize.ps1
+# Feedback 2026-11-23 (hover expand jumps): the screen follows the window when a frame overruns.
+roll-screen-follows 1  ec2    release fb-roll-screen-follows.ps1
+issues-hover-G     3   ec2    release issues-hover.ps1               --var Part=G
+issues-hover-H     4   ec2    release issues-hover.ps1               --var Part=H
+issues-hover-MX    3   ec2    release issues-hover.ps1               --var Part=MX
+keys-A             3   ec2    release keyboard-and-menu-items.ps1    --var Part=A
+keys-B             2   ec2    release keyboard-and-menu-items.ps1    --var Part=B
+keys-C             2   ec2    release keyboard-and-menu-items.ps1    --var Part=C
+keys-D             2   ec2    release keyboard-and-menu-items.ps1    --var Part=D
+snap-and-fit       2   ec2    release snap-and-fit.ps1
+new-icons-drops    3   ec2    release new-icons-and-drops.ps1
+desktop-fence      1   ec2    release desktop-fence-clicks.ps1
+unit               1   unit   release unit.ps1
+# smart-*: Everything must be installed on the box (smart.ps1 says how; ec2-7 has 1.5).
+smart-fences       2   ec2    release smart-fences.ps1
+type-filter        4   ec2    release type-filter.ps1
+peek-cold-icons    3   ec2    debug   peek-cold-icons.ps1
+peek-chinese       4   ec2    debug   peek-chinese-input.ps1
+update-check       6   ec2    debug   update-check.ps1
+# The ZIP edition updates itself from the release's portable zip (a local feed serves a zip of the build under test): the card, the tray item, Settings > About; what stays and what is replaced; downloads that fail, a folder that cannot be written, a file another program holds, a start after a swap that stopped half-way, a file that cannot be put back, a zip with a file named Config or like a folder of the user's, a junction on a file's way, a new version that does not get through its first minute; with --var FatDir (a FAT volume, the steps file's header says how) a drive without hard links.
+update-zip         6   ec2    debug   update-zip.ps1
+plugins            2   ec2    debug   plugins.ps1
+# The plugin store out of reach (feedback #237, #233, #214): what 设置 › 小工具 says above the list, 重试, a failed install, and the address and reason in the log.
+store-unreachable  2   ec2    debug   store-unreachable.ps1
+# A light plugin's pf.show caption in the rolled title row (feedback #175 for the store's 时钟).
+plugin-caption     1   ec2    debug   plugin-caption.ps1
+plugin-clock       2   ec2    debug   plugin-clock.ps1
+web-plugin-A       2   ec2    debug   web-plugin.ps1                 --var Part=A
+web-plugin-C       3   ec2    debug   web-plugin.ps1                 --var Part=C
+web-plugin-L       2   ec2    debug   web-plugin.ps1                 --var Part=L
+web-plugin-V       1   ec2    debug   web-plugin.ps1                 --var Part=V
+# Web plugins' browser permissions (interface 3): screen picker, camera, microphone, location,
+# notifications, WebRTC, inline code by hash; a decision is not kept in the profile.
+web-perms-U        1   ec2    debug   plugin-web-perms.ps1           --var Part=U --var Api=3
+web-perms-D        1   ec2    debug   plugin-web-perms.ps1           --var Part=D --var Api=3
+web-perms-S        1   ec2    debug   plugin-web-perms.ps1           --var Part=S --var Api=3
+# Part O needs 0.5.0's debug build as --extra (run.sh --extra <dir>): not in the suite's own runs.
+plugin-migrate     3   ec2    release plugin-migrate.ps1
+plugin-view        3   ec2    debug   plugin-view.ps1
+plugin-launcher    5   ec2    debug   plugin-launcher.ps1
+plugin-seeing      4   ec2    debug   plugin-seeing.ps1
+# pf.caret through UI Automation text patterns (PR #288): Explorer's address box, Windows Terminal, the search box of Settings; the caret follows the typing, also after a rest.
+plugin-caret-text  3   ec2    debug   plugin-caret-text.ps1
+plugin-media       2   ec2    debug   plugin-media.ps1
+plugin-ui          3   ec2    debug   plugin-ui.ps1
+# The pictures of the plugin cards (the index's screenshot.png) against a local feed: which pictures show and which are refused and why, the kept files, a second opening with the feed stopped, a picture that changes while the page is open, a changed kept file, the settings window closed during a job, the details by mouse and keyboard.
+plugin-pictures    4   ec2    debug   plugin-pictures.ps1
+# A plugin's Chinese picture (screenshot.zh.png, the entry's pictures.zh): a Chinese interface shows it, the others screenshot.png, a plugin with one of the two shows that one; a language switch with the page open; both kept in the folder.
+plugin-pictures-lang 2 ec2    debug   plugin-pictures.ps1            --var Part=lang
+plugin-local       2   ec2    debug   plugin-local.ps1
+# pf.http.save (PR #256): a PNG and a JPEG of a stand-in service saved into the plugin's data folder byte for byte and shown in a row; a redirect, an HTML page, a 404, an answer over 10 MB, a name with a path and a host outside the manifest.
+plugin-http-save   1   ec2    release plugin-http-save.ps1
+plugin-folders     3   ec2    debug   plugin-folders.ps1
+# Local web plugins (pull request #300 in its small form): Settings › 小工具 › 加载本地插件… under the store's cards: a folder loaded, the question, an edit, a changed permission, refusals, a registration without an approval, 移除, a folder put into plugins by hand.
+plugin-local-load  4   ec2    debug   plugin-local-load.ps1
+# Web plugins that play media (pull request #302): pf.folder.url (a 6 MB file whole and by Range), pf.folder.pickFile (the dialog's title, read or read and write), streams, mediakeys, a network host written *.wikipedia.org, the User-Agent of pf.http. Needs the internet.
+plugin-media-files 2   ec2    debug   plugin-media-files.ps1
+plugin-drag        5   ec2    debug   plugin-drag.ps1
+plugin-drag-mon    3   manual debug   plugin-drag-monitors.ps1
+plugin-lan         2   ec2    debug   plugin-lan.ps1                 --var Lan=self
+# Plugin interface 3, lifted limits (L8 to L11): 127.0.0.1 and localhost in network, refused
+# ports for any host, a 1.5 MB answer, folders any with the Mark of the Web, batch files and
+# scripts with their arguments as text, no program from the web or the picked folder.
+plugin-limits3     2   ec2    release plugin-limits3.ps1
+plugin-media-store 1   manual debug   plugin-media-store.ps1 --extra packaging/msix
+plugins-six        3   manual debug   plugins-six.ps1
+smart-filter       1   ec2    release smart-filter.ps1
+smart-fallback     2   ec2    release smart-fallback.ps1
+smart-idle-log     1   ec2    release smart-idle-log.ps1
+smart-perf         1   ec2    release smart-perf.ps1
+smart-settings     1   ec2    debug   smart-settings.ps1
+smart-editor-A     3   ec2    debug   smart-editor.ps1               --var Part=A
+smart-editor-B     2   ec2    debug   smart-editor.ps1               --var Part=B
+# Enter and Esc in an open list of the smart fence editor and of the rule editor are the list's
+# (0.5.2 release test: Enter in 最多显示's open list closed the editor and lost the choice).
+editor-list-keys   1   ec2    debug   editor-enter-in-list.ps1
+vd-switch          2   ec2    release vd-switch.ps1
+vd-desktops        2   ec2    release vd-desktops.ps1
+vd-ui              2   ec2    release vd-ui.ps1
+vd-win10           2   vm     release vd-win10.ps1
+peek-search-menu   3   manual release fb-peek-rclick.ps1             --var Part=hdtk
+peek-menu-clips    1   manual release fb-peek-rclick-rec.ps1
+tool-text-notes    3   ec2    release fb-tool-text-size.ps1          --var Part=N
+tool-text-scripts  2   ec2    release fb-tool-text-size.ps1          --var Part=S
+tool-text-clock    2   ec2    release fb-tool-text-size.ps1          --var Part=C
+tool-text-page     1   ec2    debug   fb-tool-text-size.ps1          --var Part=P
+drop-on-program-A  2   ec2    release fb-file-drop-program.ps1       --var Part=A
+drop-on-program-B  2   ec2    release fb-file-drop-program.ps1       --var Part=B
+drop-on-program-C  2   ec2    release fb-file-drop-program.ps1       --var Part=C
+drop-on-program-D  3   ec2    release fb-file-drop-program.ps1       --var Part=D
+drop-on-notepad    1   ec2    release fb-file-drop-program.ps1       --var Part=N
+free-place-windows 3   ec2    release fb-free-place-import.ps1
+send-to-rules      2   ec2    release fb-sendto-rules.ps1
+send-to-upgrade    1   manual release fb-sendto-upgrade.ps1
+send-to-clip       1   manual release fb-sendto-rec.ps1
+pc-status          3   manual release fb-pr201.ps1
+# The fence polish round (2026-11-12): one steps file per group of changes.
+polish-keys        3   ec2    release polish-keys.ps1
+polish-paste-A     2   ec2    release polish-paste.ps1               --var Part=A
+polish-paste-B     2   ec2    release polish-paste.ps1               --var Part=B
+polish-paste-C     2   ec2    release polish-paste.ps1               --var Part=C
+# Part D copies a 6 GB file: the box needs 12 GB free.
+polish-paste-D     2   ec2    release polish-paste.ps1               --var Part=D
+issues-reorder     2   ec2    release issues-dragpaste.ps1           --var Part=A
+issues-paste       2   ec2    release issues-dragpaste.ps1           --var Part=B
+issues-paste-C     3   ec2    release issues-dragpaste.ps1           --var Part=C
+issues-vm-paste    1   resize release free-placement.ps1             --part V --steps issues-vm-paste.ps1
+issues-copy-peek   1   ec2    release issues-vm-paste.ps1            --var Part=P
+big-copy-save-A    2   ec2    release big-copy-save.ps1              --var Part=A
+big-copy-save-B    1   ec2    release big-copy-save.ps1              --var Part=B
+polish-undo        2   ec2    release polish-undo.ps1
+polish-undo-C      1   ec2    debug   polish-undo.ps1                --var Part=C
+polish-undo-D      1   ec2    release polish-undo.ps1                --var Part=D
+polish-undo-E      1   ec2    release polish-undo.ps1                --var Part=E
+polish-rename      1   ec2    release polish-rename.ps1
+rename-in-use-207  1   ec2    release 207-rename-in-use.ps1
+polish-drop        2   ec2    release polish-drop.ps1
+stress-dndin       3   ec2    release stress-dndin.ps1
+drag-room          3   ec2    release drag-room.ps1
+polish-reflow      2   ec2    release polish-reflow.ps1
+polish-reflow-cost 1   ec2    release polish-reflow.ps1              --var Part=P
+polish-wheel       1   ec2    debug   polish-scroll.ps1              --var Part=W
+polish-frame-work  2   ec2    release polish-scroll.ps1              --var Part=P
+polish-fills       1   ec2    release polish-scroll.ps1              --var Part=F
+polish-search-back 1   ec2    release polish-scroll.ps1              --var Part=N
+polish-roll-click  1   ec2    release polish-fence-motion.ps1        --var Part=A
+polish-push-room   2   ec2    release polish-fence-motion.ps1        --var Part=B
+polish-drop-glide  1   ec2    release polish-fence-motion.ps1        --var Part=C
+stack-expand-207   2   ec2    release 207-stack-expand.ps1
+tab-fit-208        1   ec2    release 208-tab-fit.ps1
+polish-lock-edges  2   ec2    release polish-lock-edges.ps1
+polish-metrics     2   ec2    release polish-metrics.ps1
+polish-quit-name   1   ec2    release polish-quit-namebox.ps1
+polish-peek        3   ec2    release polish-peek.ps1
+polish-ink-AD      3   ec2    release polish-ink.ps1                 --var Part=AD
+polish-ink-BC      4   ec2    release polish-ink.ps1                 --var Part=BC
+polish-tool-place  2   ec2    release polish-tool-place.ps1
+# Owner round 2026-11-12: one steps file per fix package (owner-notices' N part needs the exe's
+# version resource: build.sh embeds it; its E part and the editor's B part need Everything).
+owner-tools-A      1   ec2    release owner-tools.ps1                --var Part=A
+owner-tools-B      1   ec2    release owner-tools.ps1                --var Part=B
+owner-tools-C      1   ec2    release owner-tools.ps1                --var Part=C
+owner-tools-I      1   ec2    release owner-tools.ps1                --var Part=I
+owner-notices      2   ec2    release owner-notices.ps1
+owner-search-core  2   ec2    release owner-search-core.ps1
+owner-search-look  2   ec2    release owner-search-polish.ps1
+owner-glass-looks  3   ec2    release owner-glass-looks.ps1
+owner-frames-A     2   ec2    release owner-frame-pacing.ps1         --var Part=A
+owner-frames-B     2   ec2    release owner-frame-pacing.ps1         --var Part=B
+owner-settings-open 2  ec2    release owner-settings-host.ps1        --var Part=OK
+owner-settings-page 2  ec2    debug   owner-settings-host.ps1        --var Part=RDK
+issues-settings    2   ec2    debug   issues-settings.ps1
+owner-settings-ui  1   ec2    debug   owner-settings-ui.ps1
+owner-editor-A     2   ec2    debug   owner-smart-editor.ps1         --var Part=A
+owner-editor-B     2   ec2    debug   owner-smart-editor.ps1         --var Part=B
+shellext-delete    2   ec2    release shellext-fault.ps1             --extra @shellext --var Part=D
+shellext-crash     2   ec2    release shellext-fault.ps1             --extra @shellext --var Part=F
+shellext-log       1   ec2    release shellext-fault.ps1             --extra @shellext --var Part=L
+shellext-copy      1   ec2    release shellext-fault.ps1             --extra @shellext --var Part=C
+shellext-menu-off  2   ec2    release shellext-fault.ps1             --extra @shellext --var Part=M
+shellext-own-crash 1   ec2    release shellext-fault.ps1             --extra @shellext --var Part=O
+issues-fpu         1   ec2    release issues-crash.ps1               --var Part=A
+issues-covered     3   ec2    release issues-crash.ps1               --var Part=B
+issues-conflict    5   ec2    release issues-crash.ps1               --var Part=C
+shellext-load      1   ec2    release shellext-fault.ps1             --extra @shellext --var Part=A
+shellext-hang      2   ec2    release shellext-fault.ps1             --extra @shellext --var Part=H
+shellext-stall     2   ec2    debug   shellext-fault.ps1             --extra @shellext --var Part=S
+# Feedback #251 (0.5.1): the log splits the wait for an icon's menu into its parts and says when the menu was on screen (a test extension that takes 0.4 s shows in both); Windows' menu object of the last icon menu is kept as File Explorer keeps the selected icon's, so a folder's menu 8 s later does not wait for Windows' helper processes again (parts T and K fail on 0.5.3). Part L: released after five minutes. Part R measures a box with real programs' extensions.
+menu-wait          2   ec2    release 251-menu-wait.ps1              --extra @shellext
+menu-wait-long     7   manual release 251-menu-wait.ps1              --var Part=L
+menu-wait-real     2   manual release 251-menu-wait.ps1              --var Part=R
+# Feedback #276 (0.5.4 only): no thread looks at the UI thread while an icon menu is built (menu-wait's part T checks that). By hand: a test extension whose helper DLL is loaded and unloaded while the menu is built (0.5.4 ended in two of eight runs, about once in 280,000 unloads), and 200 menus in a row, made for a box with real programs' menu extensions.
+menu-wait-unload   2   manual release 251-menu-wait.ps1              --extra @shellext --var Part=U
+menu-wait-many     4   manual release 251-menu-wait.ps1              --var Part=M
+# Feedback #275 (0.5.3): a row of the icon menu that opens a submenu of 8 to 15 entries is no separator: another program's cascaded menu (the test extension with popup.txt) stays next to a separator in both menu styles and its entries run, and 「移动到栅栏」 stays with nine fences (7 of 17 checks fail on 0.5.4). Part R: the real Bandizip and 7-Zip.
+submenu-kept       2   ec2    release 275-submenu-kept.ps1           --extra @shellext
+submenu-kept-real  1   manual release 275-submenu-kept.ps1           --var Part=R
+# Mail of 2026-12-01 (Open in Directory Opus): a chosen entry of Windows or of another program gets the icon's folder as Explorer gives its own: %W in an entry's command line and the working directory of the program it starts, also of a script run with 使用 PowerShell 运行 (five checks fail on 0.5.4); %1 %L %V %I, a DDE entry and Windows' own entries as before. Part O: Directory Opus installed.
+icon-menu-verbs    1   ec2    release icon-menu-verbs.ps1            --extra @shellext
+icon-menu-verbs-opus 3 manual release icon-menu-verbs.ps1            --var Part=O
+# Feedback #269 (0.5.2): a program's handler for its own kind of file that faults is not called by the start; the menu built in the background is for one file.
+shellext-kind      1   ec2    release shellext-fault.ps1             --extra @shellext --var Part=K
+owner-script-rows  2   ec2    release owner-script-rows.ps1          --extra scripts/wintest/assets/old-examples
+script-cells       1   ec2    release pr223-cells.ps1
+script-cell-gate   1   ec2    release pr223-cell-gate.ps1
+plugin-api         2   ec2    release plugin-api.ps1
+owner-hover-tabs   2   ec2    release owner-small.ps1                --var Part=HT
+owner-right-drag   2   ec2    release owner-small.ps1                --var Part=RD
+owner-drop-effect  3   manual release owner-small.ps1                --var Part=DDT
+# Windows 10 1809 / Server 2019 (build 17763, #219): these fail without their fix only on a box
+# of that build (WINTEST_CONF with a Server 2019 box; each file's header says why).
+tray-menu-keys     1   manual release tray-menu-keys.ps1
+icon-font-gaps     1   manual debug   icon-font-gaps.ps1
+dark-title-bar     1   manual release dark-title-bar.ps1
+toast-menu          3   vm     release owner-toast-menu.ps1
+# Owner round 2026-11-12, second batch (UI, UX and motion hunts): one steps file per group.
+o2-requests-HS     2   ec2    release owner2-requests.ps1            --var Part=HS
+o2-requests-TD     2   ec2    release owner2-requests.ps1            --var Part=TD
+o2-requests-FV     2   ec2    release owner2-requests.ps1            --var Part=FV
+o2-requests-page   2   ec2    debug   owner2-requests.ps1            --var Part=FVS
+o2-hardening       3   ec2    release owner2-hardening.ps1
+# Eleven languages at about 100 s each: two jobs, or the 900 s limit of a job ends the
+# line after the ninth language (it did in every run up to 2026-11-14).
+o2-lang-A          10  ec2    release owner2-hunt-lang.ps1           --var Langs=zh-CN,en,ja,zh-TW,ko,de
+o2-lang-B          9   ec2    release owner2-hunt-lang.ps1           --var Langs=fr,es,pt-BR,ru,it
+o2-tabs            4   ec2    release owner2-hunt-tabs.ps1
+o2-smart           4   ec2    release owner2-hunt-smart.ps1
+o2-smart-page      2   ec2    debug   owner2-hunt-smart.ps1          --var Part=G
+o2-rules           4   ec2    release owner2-hunt-rules.ps1
+o2-rules-page      2   ec2    debug   owner2-hunt-rules.ps1          --var Part=P
+o2-desktop         4   ec2    release owner2-hunt-desktop.ps1
+o2-scale           3   ec2    release owner2-hunt-scale.ps1
+o2-fence-life      4   ec2    release owner2-ux-fence-life.ps1
+o2-items           4   ec2    release owner2-ux-items.ps1
+o2-popups          5   ec2    release owner2-ux-popups.ps1
+o2-tools           4   ec2    release owner2-ux-tools.ps1
+o2-settings        3   vm     debug   owner2-ux-settings.ps1
+o2-looks           5   vm     release owner2-ux-looks.ps1
+# Owner round 2026-11-12, third batch (UI, UX and motion leftovers): one steps file per group.
+o3-chrome          4   ec2    release owner3-ux3-chrome.ps1
+o3-chrome-scale    3   resize release free-placement.ps1             --steps owner3-ux3-chrome-scale.ps1
+# PR #295, 「悬停展开时显示在窗口前面」: the drawer in front of an ordinary window, below a pinned one (also when that one is the lowest of the topmost band), the keyboard stays, the icon menu above it.
+hover-front        1   ec2    release hover-front.ps1
+# The option's row in 栅栏选项: only for a fence docked at the top; it comes with 停靠 and with the mouse, goes when the fence is dragged away or opened for good, the value stays.
+hover-front-row    1   ec2    debug   hover-front-row.ps1
+o3-icons-A         2   ec2    release owner3-ux3-icons.ps1           --var Part=A
+o3-icons-B         2   ec2    release owner3-ux3-icons.ps1           --var Part=B
+o3-icons-C         1   ec2    release owner3-ux3-icons.ps1           --var Part=C
+o3-icons-D         2   ec2    release owner3-ux3-icons.ps1           --var Part=D
+o3-icons-E         1   ec2    release owner3-ux3-icons.ps1           --var Part=E
+o3-icons-F         1   ec2    release owner3-ux3-icons.ps1           --var Part=F
+o3-icons-G         1   ec2    release owner3-ux3-icons.ps1           --var Part=G
+o3-peek            4   ec2    release owner3-ux3-peek.ps1
+o3-peek-texts      1   ec2    release owner3-ux3-peek-texts.ps1
+o3-settings        3   vm     debug   owner3-ux3-settings.ps1
+o3-firstrun        4   ec2    release owner3-ux3-firstrun.ps1        --var Part=C
+o3-text            4   ec2    release owner3-ux3-text.ps1
+o3-icons2-A        2   ec2    release owner3-ux3-icons2.ps1          --var Part=A
+o3-icons2-B        1   ec2    release owner3-ux3-icons2.ps1          --var Part=B
+o3-icons2-C        1   ec2    release owner3-ux3-icons2.ps1          --var Part=C
+o3-icons2-D        2   ec2    release owner3-ux3-icons2.ps1          --var Part=D
+o3-notices         2   ec2    release owner3-ux3-notices.ps1         --var Part=NJ
+o3-notices-page    1   ec2    debug   owner3-ux3-notices.ps1         --var Part=W
+o3-folder          5   ec2    release owner3-ux3-folder.ps1
+issues-small       3   ec2    release issues-small.ps1
+o3-keys            4   ec2    release owner3-ux3-keys.ps1
+o3-looks           4   ec2    release owner3-ux3-looks.ps1           --var Look=fluent-dark-bright,glass-light-dark
+o3-icons3          2   ec2    release owner3-ux3-icons3.ps1          --var Part=F
+o3-windows         4   vm     debug   owner3-ux3-windows.ps1
+# Owner round, the night of 2026-11-12: latency of everyday actions (each part holds one bound).
+o4-latency-next    2   ec2    release owner4-latency.ps1             --var Part=NEXT
+o4-latency-roll    2   ec2    release owner4-latency.ps1             --var Part=ROLL
+o4-latency-fill    1   ec2    release owner4-latency.ps1             --var Part=FILL
+o4-latency-search  1   ec2    release owner4-latency.ps1             --var Part=SRCH
+o4-open            4   ec2    release owner4-open.ps1
+o4-open-tips       1   ec2    debug   owner4-open.ps1                --var Part=T
+o4-open-accent     1   ec2    release owner4-open.ps1                --extra ui/themes --var Part=A
+o4-big             4   ec2    release owner4-big.ps1
+o4-settings        4   ec2    release owner4-settings.ps1            --var Part=A --var N=5
+o4-settings-fonts  2   ec2    debug   owner4-settings.ps1            --var Part=S
+o4-todo            4   ec2    release owner4-todo.ps1
+o4-fixes           4   ec2    release owner4-fixes.ps1               --var Part=NHPT
+o4-todo-looks      3   resize release free-placement.ps1             --steps owner4-todo-looks.ps1
+# The night's code reads of the merged branch: one steps file per round of fixes.
+o5-fixes-a         4   ec2    release owner5-fixes-a.ps1
+o5-fixes-b         5   ec2    debug   owner5-fixes-b.ps1
+# 显示托盘图标 (GitHub #209, feedback #145): the switch, and what stays in reach without the icon.
+o6-tray            3   ec2    debug   owner6-tray.ps1
+# Liquid Glass over a live wallpaper whose picture cannot be read (feedback #134 and four more):
+# the see-through pane and the card, then the line on the settings page.
+o6-livewall        4   ec2    release owner6-livewall.ps1
+o6-livewall-page   3   ec2    debug   owner6-livewall.ps1            --var Part=P
+o6-livewall-card   3   ec2    release owner6-livewall.ps1            --var Part=C
+# Feedback #265 (0.5.2): Windows.Graphics.Capture is asked only from Windows 11 26H2 on, and with the real-time switch off only for the settings page's line; before that build nothing of it is loaded.
+live-capture-gate  2   ec2    release live-capture-gate.ps1
+# Bing Wallpaper's desktop widget in the wallpaper layer is no live wallpaper; players under it are (#247).
+wallpaper-overlay  4   ec2    release wallpaper-overlay.ps1
+o8-pane-tint       2   ec2    release owner8-pane-tint.ps1
+# The shell menu prewarm with a shortcut to a folder, a dead share and a missing drive first in
+# path order: an Administrator has to put the file on the public desktop first (the file's header).
+o8-prewarm         2   manual release owner8-prewarm.ps1
+# 图标对齐 右对齐 and 鼠标移入时保持透明 (GitHub #222): the fences, the two options in 栅栏选项,
+# and 右对齐 at 150 %.
+o6-align           4   ec2    release owner6-align.ps1
+o6-align-page      3   ec2    debug   owner6-align.ps1               --var Part=P
+# Feedback #208: 显示标题栏 不显示 and 字体 (Malgun Gothic, Microsoft YaHei, Georgia, a missing font, 默认).
+fb208-title-font   4   ec2    release fb208-title-font.ps1
+fb208-title-page   2   ec2    debug   fb208-title-font.ps1           --var Part=P
+# GitHub #283: 「不显示」 leaves the open fence without a title row: it stands one gap under the fence above it.
+gh283-hidden-title 3  ec2    release gh283-hidden-title.ps1
+# GitHub #269 item 1: a left tab column that rests at the bottom edge (向上展开, 标题对齐 → 靠右) keeps its rows in place.
+gh269-rail-upward  1   ec2    release gh269-rail-upward.ps1
+o6-align-scale     3   resize release free-placement.ps1             --part S --steps owner6-align.ps1
+# Feedback #194: a monitor goes and comes back, a scale change, the primary switch (two monitors in a Hyper-V guest: see the file).
+monitor-sets-move  6   manual release monitor-sets-move.ps1
+# Feedback #207, #203: a new file after a right-click on the second monitor's desktop; icons dragged between a fence and 「桌面」, recorded (two monitors in a Hyper-V guest: see the file).
+monitors-1122      3   manual release issues1122-monitors.ps1
+# 撤销提示 (feedback #185, #188): the undo card leaves after 10 s; the switch off shows none, Ctrl+Z still undoes;
+# each of the three undo cards shows once (the delete, 立即应用, a fence sent to another virtual desktop).
+undo-notices       3   ec2    release undo-notices.ps1
+undo-page          2   ec2    debug   undo-notices.ps1               --var Part=P
+# 对话框跳转 with Directory Opus (#240): manual, Directory Opus has to be installed on the box first (the file's header).
+dialog-jump-dopus  2   manual release dialog-jump-dopus.ps1
+# 对话框跳转 in old-style Open / Save dialogs without an address bar (#263, feedback #227; tools/old-dialog shows them) beside the modern dialog: back from Explorer, Ctrl+G, a folder fence, a search result, the offer card; the typed file name stays, nothing is opened or saved.
+dialog-jump-old    4   ec2    release dialog-jump-old.ps1            --extra @shellext
+# A snapshot restore and an import put a fence with auto height back where they have it.
+restore-autoheight 1   ec2    release restore-auto-height.ps1
+# Issues round 2026-11-20: a Peek drop into an Explorer name clash, new icons under a desktop right-click, 自定义… by mouse.
+i1120-peek-drop    2   ec2    release issues1120-peek.ps1           --var Part=AB
+i1120-peek-key     1   ec2    debug   issues1120-peek.ps1           --var Part=C
+# GitHub #241: processor time at rest and with a moving pointer; the busy line in the log; the reporter layout at 200 % (manual: needs a 200 % session, WINTEST_SCALE=200).
+cpu-rest           2   ec2    release 241-cpu.ps1
+busy-line          3   ec2    release 241-busy-line.ps1
+busy-line-low      3   ec2    release 241-busy-line.ps1              --var Part=low
+shell-notices      4   ec2    release 270-shell-notices.ps1
+paste-missing-file 2   ec2    release 270-paste-missing-file.ps1
+cpu-layout         2   manual release 241-cpu-layout.ps1
+# GitHub #251: processor time per thread in the reporter layout (manual: a measurement to compare a Server 2022 box, --var Part=left, with Server 2025; --var Part=pointer: a resting pointer that keeps reporting).
+cpu-threads        9   manual release 251-cpu-threads.ps1
+# PR #245 (GitHub #243): a double-click on empty space zooms a fence; nothing the app does while it is zoomed keeps the zoomed size.
+zoom-ZTF           2   ec2    release pr245-zoom.ps1                --var Part=ZTF
+zoom-R             2   ec2    release pr245-zoom.ps1                --var Part=R
+zoom-GP            3   ec2    release pr245-zoom.ps1                --var Part=GP
+# GitHub #269: fully transparent empty fences hide the idle invitation in every layout.
+empty-fence-hint   1   ec2    release empty-fence-hint.ps1
+# Plugins in the Store edition: a test-signed package and the portable exe in one Hyper-V guest (manual: see the header of tests/msix-plugins.ps1).
+msix-plugins       6   manual debug   msix-plugins.ps1
+# Plugin interface 3 and Vitrine 0.5.0: the feed of assets/index3-feed (index.json with stand-ins, index-3.json); this build reads index-3.json, takes pf-keep down and updates pf-big with its 2 MB file; with index.json only it updates nothing from a stand-in. index3-old runs it with 0.5.0 (manual: --bin of the 0.5.0 release).
+plugin-index3      2   ec2    release plugin-index3.ps1             --var Part=new
+index3-fallback    2   ec2    release plugin-index3.ps1             --var Part=fallback
+# The live plugin store (the published index, not a test feed): the old tools move to the store's plugins; a debug build also lists the store and installs Translator and Emoji Picker. Needs the internet: run it after a change of the store's tools.
+plugin-live-old    1   manual release plugin-live.ps1                --var Part=old
+plugin-live-new    1   manual debug   plugin-live.ps1                --var Part=new
+# The plugin cards with the real store: first opening, a second one with the store out of reach, an install from a card, details, window sizes, languages and colour modes. Needs the internet.
+plugin-pictures-live 4 manual debug   plugin-pictures.ps1            --var Part=live
+index3-old         2   manual release plugin-index3.ps1             --var Part=old
+# Round 2026-11-27: the wheel over a note that is a plugin's (feedback #233) and over one without a plugin, in every state; the Peek's shortcuts for a clicked file under every way of opening it (feedback #240); a key right after Delete (Windows' hidden progress window took it, Esc ended Vitrine).
+fb-note-wheel      1   ec2    release fb-note-wheel.ps1
+fb-note-wheel-old  1   ec2    release fb-note-wheel.ps1              --var Kind=builtin
+fb-peek-keys-A     3   ec2    release fb-peek-keys.ps1               --var Part=h,ht,d
+fb-peek-keys-B     2   ec2    release fb-peek-keys.ps1               --var Part=dt,da
+fb-peek-keys-ime   1   ec2    release fb-peek-keys-ime.ps1
+delete-then-key    1   ec2    release delete-then-key.ps1
+# Round 2026-11-27. The rectangle drawn on the desktop: its wash and its border in every frame of a drag in four directions (feedback #216).
+marquee-fill       1   ec2    release fb216-marquee-fill.ps1
+# Stress round 2026-11-27, the desktop rectangle and the settings window: the smallest rectangle that offers a fence, a locked fence under it, Esc while it is drawn, Ctrl on loose icons, the buttons when another window comes to the front and under the pointer, the cost of a 1000 Hz mouse; the settings window closed by a message while it loads, a fence name typed and the window closed.
+stress-marquee-A   3   ec2    release stress-marquee.ps1             --var Part=ABCDEJKS
+stress-marquee-B   5   ec2    release stress-marquee.ps1             --var Part=FGHIL
+stress-marquee-C   2   ec2    release stress-marquee.ps1             --var Part=M
+stress-marquee-D   4   ec2    release stress-marquee.ps1             --var Part=NPQR
+# The details view's sort chevron and the order of the files after one and two clicks on each header, against a File Explorer window with the same files (feedback #217).
+sort-chevron       2   ec2    release fb217-sort-chevron.ps1
+# List and details views: a click and a drag on the icon, the name, another column's text and the empty parts of a row (feedback #218).
+row-blank          2   ec2    release fb218-row-blank.ps1
+# An icon's name box: every way it ends (Enter, Esc, a click on the desktop, a click in another fence, Alt+Tab to Notepad) in an ordinary fence, the desktop fence, a folder fence and a tab (#184, PR #257).
+rename-focus-1     4   ec2    release pr257-rename-focus.ps1         --var Click=single
+rename-focus-2     3   ec2    release pr257-rename-focus.ps1         --var Click=double
+# Feedback #213: Delete with 20,000 items in the Recycle Bin takes as long as with an empty bin (--var Part=WIN: Windows' own desktop, to compare).
+fb213-delete       3   ec2    release fb213-delete-latency.ps1       --var Part=PF
+# Feedback #226: an online-only cloud file (OneDrive) opened from a folder fence: showing the folder downloads nothing, and the other fences go on working while Windows downloads the file, and a downloaded shortcut to a folder opens inside a fence that opens folders inside itself (a cloud folder of the test's own, Cloud Files API; for the last case the desktop is one).
+fb226-cloud        2   ec2    release fb226-cloud-launch.ps1
+# GitHub #180 (comment of 2026-11-22): Ctrl+V pastes on the desktop by every way the keyboard gets there (a click on the desktop, on a fence, on an icon of 「桌面」, Win+D), Windows icons hidden and shown, 「桌面」 arranged like the desktop and plain.
+gh180-paste        2   ec2    release gh180-desktop-paste.ps1
+# Feedback #230: a new shortcut on the desktop shows in the fence the rules send it to (the fence scrolls to it).
+fb230-shortcut     1   ec2    release fb230-new-shortcut-shows.ps1
+# A key right after any file operation that lets Windows show its progress window (paste, a Peek's paste, drops, Shift+Delete, the asked delete, 清空回收站) x Esc, Enter, Space x 100, 200, 300 ms; a long copy's progress window still shows in front and Esc and its ✕ stop the copy.
+fileop-key-paste   3   ec2    release fileop-then-key.ps1            --var Op=paste-copy,paste-move,peek-paste
+fileop-key-drop    3   ec2    release fileop-then-key.ps1            --var Op=drop-in,into-folder,drag-out
+fileop-key-delete  3   ec2    release fileop-then-key.ps1            --var Op=shift-del,recycle-ask,empty-bin
+fileop-key-long    1   ec2    release fileop-then-key.ps1            --var Op=long
+# A delete of 3,000 files to the Recycle Bin shows the progress window, Esc and its ✕ stop it; the hidden progress window gives the foreground back to the window that had it (File Explorer after a drop, Notepad clicked right after a paste).
+fileop-long-delete 1   ec2    release fileop-then-key.ps1            --var Op=long-delete
+fileop-key-away    2   ec2    release fileop-then-key.ps1            --var Op=away
+# 图标融入背景 (feedback #90): how much colour a calm icon keeps, and the full colours of the fence the pointer is in, of the other fence, after the pointer leaves and with the switch off again.
+usage-blend        1   ec2    release usage-blend.ps1
+# 主题风格 (feedback #234): the four ready-made themes are cards and one click applies each; the list of theme files under 「用主题文件自己做一个」, the starter file, the old example files; 纯色 covers a busy wallpaper in light and dark mode.
+theme-cards        2   ec2    debug   theme-cards.ps1                --extra ui/themes
+# The cards in the corner (round 2026-11-27): the what's-new card after an update, the Store
+# edition's rating card after an item was opened (PECOFENCE_RATING_PROMPT=now) and its row on
+# the 关于 page. cards-old-releases runs real older releases first: --extra <dir> with
+# old-0.4.0, old-0.5.0 and old-0.5.1 (each release's portable files).
+cards-whats-new    1   ec2    release corner-cards.ps1               --var Part=W
+cards-rating       4   ec2    release corner-cards.ps1               --var Part=R
+cards-about        1   ec2    debug   corner-cards.ps1               --var Part=A
+cards-old-releases 2   manual release corner-cards.ps1               --var Part=U
+# Windows' desktop icons shown beside fences with files (round 2026-11-27, feedback #193, #236,
+# #238): the card 「栅栏里的文件在桌面上也有图标」 by every way that state begins (the setting,
+# the tray menu, a start, a file dragged into a fence), once only, leaving when the icons are
+# hidden, one card at a time, a full-screen program, eleven languages; and the picture under
+# Settings › 常规 › 「Windows 桌面图标」.
+icons-twice-A      2   ec2    release icons-twice-card.ps1           --var Part=STU
+icons-twice-B      2   ec2    release icons-twice-card.ps1           --var Part=DQF
+icons-twice-lang   1   ec2    release icons-twice-card.ps1           --var Part=L
+icons-twice-page   1   ec2    debug   icons-twice-card.ps1           --var Part=P
+# Stress round 2026-11-27, opening from a fence (launch-01, -06, -02, -10, -07, -04).
+# Stress round 2026-11-27, opening from a fence (launch-01, -06, -02, -10, -07, -04, -08).
+st-launch-folder   1   ec2    release stress-launch.ps1              --var Part=A
+st-launch-count    1   ec2    release stress-launch.ps1              --var Part=B
+st-launch-many     1   ec2    release stress-launch.ps1              --var Part=C
+st-launch-alt      1   ec2    release stress-launch.ps1              --var Part=D
+st-launch-folder4  1   ec2    release stress-launch.ps1              --var Part=E
+st-launch-pointer  3   ec2    release stress-launch.ps1              --var Part=F
+st-launch-box      1   ec2    release stress-launch.ps1              --var Part=G
+# GitHub #284, feedback #268 (0.5.2, 0.5.3): the UAC prompt of a program opened from a fence is in front, for every way of opening (pf's own prompt: the box needs no other state).
+uac-prompt         3   uac    release 284-uac-prompt.ps1
+# Feedback #296 (0.5.4): an icon opens from a fence as Windows itself opens the file (a kind with one program, with two and no pick, with none, a shortcut), and the log names the kind of file.
+fb296-open-kinds   1   ec2    release fb296-open-with.ps1
+# An icon that is opened stays still (the dip of 0.5.2 to 0.5.4 is gone): by a double-click, Enter, in the list and details views, by Windows' single click.
+st-launch-still    1   ec2    release stress-launch.ps1              --var Part=P
+stress-menus       5   ec2    release stress-menus.ps1
+# Stress round 2026-11-27, looks of the icons in a fence (launch-13 on).
+st-looks-rename    1   ec2    release stress-looks.ps1               --var Part=R
+# Stress round 2026-11-27, renaming / deleting / pasting: the second click that renames (on the
+# name's text, with the fence in front), Ctrl+Backspace, Tab, a name another file has, the
+# longest name and a changed extension in the name box, Delete five times, a cut icon after another
+# copy, the names after Explorer's extensions switch, how soon a pasted copy is in its fence.
+stress-fileops     5   ec2    release stress-fileops.ps1
+stress-fileops-L   2   ec2    release stress-fileops.ps1             --var Part=L
+stress-fileops-N   5   ec2    release stress-fileops.ps1             --var Part=N
+stress-fileops-Q   2   ec2    release stress-fileops.ps1             --var Part=Q
+stress-fileops-Y   3   ec2    release stress-fileops.ps1             --var Part=Y
+# Stress round 2026-11-27, perf-09: a scroll frame moves the picture and draws the rows that came in.
+st-scroll-time     1   ec2    release stress-scroll.ps1              --var Part=T
+st-scroll-glass    1   ec2    release stress-scroll.ps1              --var Part=T --var Style=liquidGlass
+st-scroll-pixels   2   ec2    release stress-scroll.ps1              --var Part=P
+st-scroll-held     1   ec2    release stress-scroll.ps1              --var Part=D
+st-scroll-end      1   ec2    release stress-scroll.ps1              --var Part=E
+st-scroll-bar      1   ec2    release stress-scroll.ps1              --var Part=B
+st-scroll-glide    1   ec2    release stress-scroll.ps1              --var Part=G --var N=150 --var Style=liquidGlass
+st-scroll-name     3   ec2    release stress-scroll.ps1              --var Part=U
+st-scroll-rows     2   ec2    release stress-scroll.ps1              --var Part=R --var Wall=photo
+st-scroll-full     1   ec2    release stress-scroll.ps1              --var Part=F --var Style=liquidGlass
+st-scroll-full-f   1   ec2    release stress-scroll.ps1              --var Part=F
+st-scroll-memory   2   ec2    release stress-scroll.ps1              --var Part=M --var Style=liquidGlass --var N=2000
+stress-dndout-A    3   ec2    release stress-dndout.ps1              --var Part=A
+stress-dndout-B    3   ec2    release stress-dndout.ps1              --var Part=B
+stress-dndout-C    3   ec2    release stress-dndout.ps1              --var Part=C
+stress-dndout-D    1   ec2    release stress-dndout.ps1              --var Part=D
+# Stress round 2026-11-27, many files at once: 「桌面」 with more icons than the screen has cells (D), files pasted (P) and dragged from an Explorer window (X) into a fence, a fence of 1,000 icons deleted (R), 2,000 icons dragged to the desktop (G). The fences keep answering and private memory stays under 300 MB (under 500 MB at the peak of the start with 1,200 icons).
+stress-perf-D      1   ec2    release stress-perf.ps1                --var Part=D
+stress-perf-P      1   ec2    release stress-perf.ps1                --var Part=P
+stress-perf-X      1   ec2    release stress-perf.ps1                --var Part=X
+stress-perf-R      1   ec2    release stress-perf.ps1                --var Part=R
+stress-perf-G      2   ec2    release stress-perf.ps1                --var Part=G
+# Stress round 2026-11-27: 20 files opened from a fence, one a second: the configuration is saved at most twice meanwhile, and the number of opens is in it after the exit.
+stress-perf-L      1   ec2    release stress-perf.ps1                --var Part=L
+# Stress round 2026-11-27: Ctrl+A, the icon menu, a drag of one icon and Delete in a 「桌面」 of 1,200 icons each answer within half a second (on df3bcdc6 the fences never answered).
+stress-perf-S      1   ec2    release stress-perf.ps1                --var Part=S
+# Stress round 2026-11-27: 40 new shortcuts to programs appear on the desktop at once while every read of a shortcut's target lasts 60 ms (debug build): the targets are read off the UI thread, the fences answer all the time and every shortcut goes to the fence of the rule for programs.
+stress-perf-B      1   ec2    debug   stress-perf.ps1                --var Part=B
+# Stress round 2026-11-27: 30 folders shown in fences are watched by a few threads (one each before: 30 more threads), each fence shows a new file of its folder, and a deleted folder ends its watch while the others go on.
+stress-perf-T      1   ec2    release stress-perf.ps1                --var Part=T
+# Stress round 2026-11-27: 2,000 files appear on the desktop at once while the app runs: every file is in 「桌面」, the fences answer within a second all the time and the memory stays under 600 MB (on df3bcdc6: no answer, 3.7 GB).
+stress-perf-A      1   ec2    release stress-perf.ps1                --var Part=A
+# Stress round 2026-11-27: 2,000 icons selected in a fence and cut with Ctrl+X: all are on the clipboard and the fences answer within half a second (on df3bcdc6: 1.9 s).
+stress-perf-C      2   ec2    release stress-perf.ps1                --var Part=C
+# Stress round 2026-11-27: 60 icons dragged to another fence, then into an Explorer window, while the drag shield is up (from 20 dragged icons on Windows' desktop does not see the drag: it looked at every file first, 15 to 70 s for 2,000): both drops arrive, none comes to the shield; with Ctrl held the shield is out of the way and Windows makes the copies, and once Ctrl is let go it is back and the release is Vitrine's own move (review 3: it stayed away for the rest of the drag). stress-perf-G checks that the drag to the bare desktop ends within 3 s of the release.
+stress-perf-H      2   ec2    release stress-perf.ps1                --var Part=H
+# Stress round 2026-11-27: 200 files of a folder fence deleted with one Delete: the fence's list gets shorter once, when Windows' delete is done (on df3bcdc6 in four lumps, the last one 0.5 s after the delete).
+stress-perf-E      2   ec2    release stress-perf.ps1                --var Part=E
+# Stress round 2026-11-27, motion pass on the merged build: after a wheel notch the hover highlight goes at once to the icon the glide brings under the pointer, and so when icons glide to new places; a press and a wheel notch take an icon's tip away in that frame; a rolled row narrows to its title in steps; a press on the desktop lets a rectangle leave with its new-fence buttons; the buttons of a rectangle and of a corner card change colour in 83 ms; the log says nothing of a scroll bar when icons come into a fence with room; with another program in front, a press where a hidden Windows icon stands draws its rectangle; the log splits the start of a drag out into our work and Windows' own; a rectangle drawn while Windows shows the desktop is drawn.
+stress-motion      1   ec2    release stress-motion.ps1
+# Stress round 2026-11-27: a 「桌面」 with 204 icons on a screen of 152 cells shows a "+N" mark at its bottom right corner (tip: N icons do not fit), a click puts those icons and the ones under the new fence into a new fence whose name box opens, and one Ctrl+Z puts everything back.
+stress-perf-N      2   ec2    release stress-perf.ps1                --var Part=N
+# Stress round 2026-11-27, gpu-16: 图标名称, 图标大小 and 图标间距 leave the height of a fence that scrolls alone (it grew to all its
+# content, as far as the screen went, and stayed so); a fence that shows all its icons and one with 自动高度 still follow, there and back;
+# by the command line and on the settings page (seven checks fail on 220825b4).
+scroll-fence-options 2 ec2   debug   scroll-fence-options.ps1
+# Stress round 2026-11-27: a fence of 500 icons keeps the glide of its icons after Delete on one of them, Ctrl+V of a file and a drag of an icon some 200 places on (frames of the animation run from the log); an icon let go at another place gets no info tip while the pointer rests on it, and gets it once the pointer moves. The bound on icons that move at once, made for a PC without a graphics card, counted the icons outside the view too and dropped the motion in every fence of more than 200 icons.
+stress-perf-F      1   ec2    release stress-perf.ps1                --var Part=F
+# Stress round 2026-11-27: a watchdog that takes 3 s to start (debug hook) does not hold the start of Vitrine (it ran on the thread that owns the windows: startup done after 3.8 s, now 0.25 s), and the Windows desktop icons are hidden only after it has started.
+stress-perf-W      1   ec2    debug   stress-perf.ps1                --var Part=W
+# Third review of the stress round 2026-11-27 (T1, T2, T5, T6, T11): the settings window closed while it is resized; a fence name kept
+# when the page answers the close late; two fences 2 px apart each keep their own edge; a right-click and a double-click on the strip
+# outside an edge; a 「桌面」 with a few icons draws parts under the pointer (parts B to E fail on 1dea058b).
+review3-marquee    3   ec2    debug   review3-marquee.ps1
+# Feedback #258 (0.5.2): the text of the fence menu and the tray menu is in Windows' own menu font with the font smoothing Windows is set to (English menus were in Microsoft YaHei UI with ClearType forced); a Chinese menu keeps the Han face (parts F and S fail on 0.5.2).
+fb258-menu-font    1   ec2    release fb258-menu-font.ps1
+# 菜单样式 (the owner's request after feedback #258): the command line and the settings page switch the fence menu and the tray menu between 「紧凑」 (the menus Windows draws; the default) and 「Windows 11」 (the look of Windows 11's menus), from the next menu on; kept over a restart; PECOFENCE_CLASSIC_MENUS still forces classic and the row is off with the reason.
+menu-style-switch  2   ec2    debug   menu-style-switch.ps1
+# 菜单样式 is 「紧凑」 by default (the owner's decision of 2026-12-02): on a first start the fence menu, the tray menu and the menu of an icon have the same rows; the Windows 11 look that 0.5.4 saved as its default is read as 紧凑 once, a pick afterwards holds; 紧凑 saved by 0.5.4 and a file of 0.5.3 without the key (part D fails on 0.5.4; the migration needs a build numbered 0.5.5 or later, an earlier one checks that the file is left alone).
+menu-default       3   ec2    release menu-default.ps1
+# 设置窗口的说明文字: the rows' lines of text are tips of info marks (real pointer and keyboard, 简体中文 and Deutsch, light and dark).
+settings-info-tips 5   ec2    debug   settings-info-tips.ps1
+# 栅栏间距 in Settings (GitHub #269 item 4, PR #289): 1 px and 2 px in the list, a gap that is no preset shows as itself by its size, fences rest 1, 2 and 5 px apart.
+settings-gap       1   ec2    debug   settings-gap.ps1
+# Feedback #252 (with #168, GitHub #187): the wallpaper stayed black after WPS Office opened a file while Windows' icons are hidden (WPS's two 0x052C messages to Progman hide Explorer's wallpaper layer); Vitrine asks Explorer for the layer again. Manual: a Windows Server 2019 or 2022 box with pf on the console session (no RDP), see the steps file's header (parts A, B and W fail on 0.5.3).
+fb252-wallpaper    4   manual release fb252-wps-wallpaper-layer.ps1
+# Feedback #267: a folder fence on a share whose server sends no change notices shows a file that comes later within a minute, as the pointer comes onto the fence and on F5 (on 7e36b258 never, F5 or not); with --var Block=1 the fences go on answering while the server does not. Manual: a Samba share and a loop on its server that stands in for the scanner (the steps file's header).
+share-no-notices   3   manual release fb267-share-no-notices.ps1
+# Feedback #253: a Store app dragged out of the Start menu's list of all apps onto a fence lands in that fence (on 7e36b258 in the fence the rules pick for a new program: Windows writes its shortcut after the drop, under another name than the drag described); a classic program does too, a second time as 「(2)」.
+start-menu-drop    1   ec2    release fb253-start-menu-drop.ps1
+# Issues round 2026-12-01, where two fixes meet: a fence without a title row (GitHub #283) that another program minimizes (feedback #254) comes back at its place without a row, rolled up with it.
+round1201-meeting  2   ec2    release round1201-meeting.ps1
+# The same round: in a folder fence on a share (feedback #267) an icon is opened (GitHub #284) while the menu object of the last icon menu is kept (feedback #251). Needs the share \\localhost\pfmeet (the steps' header).
+round1201-meeting-share 3 manual release round1201-meeting.ps1          --var Part=S
+# Feedback #290: a program installed again with another icon (stand-ins built in the steps: the program file replaced, its shortcut written again, uninstalled and installed, an .ico the shortcut names replaced, a program on the desktop itself) shows the new icon in the fence when the shortcut is written and, at the latest, when Windows' desktop shows it after the installer's SHCNE_ASSOCCHANGED; the icon of a program that was not replaced is not read again (on e91a7171 the old icons stay until Vitrine is started again).
+new-icon           1   ec2    release fb290-new-icon.ps1
+# Feedback #270: a window of another program inside Explorer's desktop window, above the icon view, takes the right-click on the empty desktop (no Windows menu) while a left press still counts as the bare desktop; the log names that window once per class (the three log checks fail on 0.5.4).
+fb270-foreign-win  1   ec2    release fb270-foreign-desktop-window.ps1
